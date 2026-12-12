@@ -1,0 +1,2 @@
+# KEDA 2.21.1
+nodeSelector: { node-role: system }

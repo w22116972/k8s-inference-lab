@@ -1,0 +1,6 @@
+apiVersion: v2
+name: gpu-nodepools
+description: Karpenter EC2NodeClass and GPU NodePools (single-GPU g6 and multi-GPU g6 for tensor parallelism).
+type: application
+version: 0.1.0
+appVersion: "karpenter-1.15"

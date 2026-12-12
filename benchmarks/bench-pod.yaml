@@ -1,0 +1,26 @@
+# Benchmark client. Runs the same vLLM image (already cached on GPU nodes, so it starts fast) with the
+# vllm CLI, but requests no GPU. It shares CPU with the server on that node: keep its CPU request
+# modest and note it in the result. kubectl apply -n models -f benchmarks/bench-pod.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bench
+  labels: { app.kubernetes.io/name: bench }
+spec:
+  restartPolicy: Never
+  tolerations:
+    - { key: nvidia.com/gpu, operator: Exists, effect: NoSchedule }
+  containers:
+    - name: bench
+      image: vllm/vllm-openai:v0.35.0 # keep equal to the server version
+      command: ["sleep", "infinity"]
+      env:
+        - { name: HF_HOME, value: /results/hf } # tokenizer download cache
+      resources:
+        requests: { cpu: "2", memory: 4Gi }
+        limits: { memory: 8Gi }
+      volumeMounts:
+        - { name: results, mountPath: /results }
+  volumes:
+    - name: results
+      emptyDir: {}

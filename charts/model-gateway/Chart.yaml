@@ -1,0 +1,6 @@
+apiVersion: v2
+name: model-gateway
+description: Minimal path-based router in front of several vLLM models (/<model>/v1/... -> that model's Service).
+type: application
+version: 0.1.0
+appVersion: "1.30.6"

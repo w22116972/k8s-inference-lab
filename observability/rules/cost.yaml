@@ -1,0 +1,36 @@
+# Cost recording rules. Prometheus has no price data: set each instance type's hourly price below from
+# the AWS pricing page (On-demand, your region) and note the date. A price of 0 means "not set" and the
+# cost dashboard shows no data instead of a wrong number. Spot prices vary; treat results as estimates.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ai-infra-cost
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: cost
+      interval: 1m
+      rules:
+        # PRICE (USD/hour, On-demand). Checked on: <date>. Replace 0 with the current price.
+        - record: ai_infra:instance_price_usd_per_hour
+          expr: label_replace(vector(0), "instance_type", "g6.xlarge", "", "")
+        - record: ai_infra:instance_price_usd_per_hour
+          expr: label_replace(vector(0), "instance_type", "g6.12xlarge", "", "")
+
+        - record: ai_infra:gpu_nodes:count_by_type
+          expr: |
+            count by (instance_type) (
+              label_replace(kube_node_labels{label_karpenter_k8s_aws_instance_gpu_name!=""},
+                "instance_type", "$1", "label_node_kubernetes_io_instance_type", "(.+)"))
+        # GPU-only cost per hour (excludes control plane, system nodes, storage, network).
+        - record: ai_infra:gpu_cost_usd_per_hour
+          expr: |
+            sum(ai_infra:gpu_nodes:count_by_type * on (instance_type) (ai_infra:instance_price_usd_per_hour > 0))
+        - record: ai_infra:output_tokens_per_second
+          expr: sum(rate(vllm:generation_tokens_total[5m]))
+        # GPU-only cost per million output tokens over the last hour, idle time included.
+        - record: ai_infra:gpu_cost_usd_per_million_output_tokens
+          expr: |
+            avg_over_time(ai_infra:gpu_cost_usd_per_hour[1h])
+              / (sum(increase(vllm:generation_tokens_total[1h])) > 0) * 1e6

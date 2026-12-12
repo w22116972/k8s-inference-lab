@@ -1,0 +1,7 @@
+# staging: settings shared by every model in this environment.
+nodeSelection:
+  gpuNames: [l4]
+  capacityTypes: [on-demand]
+autoscaling:
+  maxReplicas: 3
+  prometheusAddress: http://kube-prometheus-stack-prometheus.monitoring.svc:9090

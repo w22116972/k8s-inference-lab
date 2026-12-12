@@ -1,0 +1,16 @@
+# Smallest possible GPU check: requests one GPU and runs nvidia-smi, then exits.
+# kubectl apply -f scripts/gpu-smoke-pod.yaml && kubectl logs -f gpu-smoke
+apiVersion: v1
+kind: Pod
+metadata:
+  name: gpu-smoke
+spec:
+  restartPolicy: Never
+  tolerations:
+    - { key: nvidia.com/gpu, operator: Exists, effect: NoSchedule }
+  containers:
+    - name: smoke
+      image: nvidia/cuda:12.9.1-base-ubuntu24.04 # CUDA must not be newer than the driver supports
+      command: ["nvidia-smi"]
+      resources:
+        limits: { nvidia.com/gpu: 1 }

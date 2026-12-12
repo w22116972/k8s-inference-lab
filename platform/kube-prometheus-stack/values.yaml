@@ -1,0 +1,33 @@
+# kube-prometheus-stack 96.2.1. Selects every ServiceMonitor / PrometheusRule in the cluster (lab
+# convenience) and loads Grafana dashboards from ConfigMaps labelled grafana_dashboard=1.
+prometheus:
+  prometheusSpec:
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    retention: 7d
+    nodeSelector: { node-role: system }
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp3
+          accessModes: [ReadWriteOnce]
+          resources: { requests: { storage: 30Gi } }
+grafana:
+  nodeSelector: { node-role: system }
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL
+alertmanager:
+  alertmanagerSpec:
+    nodeSelector: { node-role: system }
+prometheusOperator:
+  nodeSelector: { node-role: system }
+kube-state-metrics:
+  nodeSelector: { node-role: system }
+  # Node labels needed by the cost recording rules (observability/rules/cost.yaml).
+  metricLabelsAllowlist:
+    - nodes=[node.kubernetes.io/instance-type,karpenter.sh/capacity-type,karpenter.k8s.aws/instance-gpu-name]

@@ -1,0 +1,12 @@
+image:
+  repository: nginxinc/nginx-unprivileged
+  tag: 1.30.6-alpine
+replicas: 2
+# Each route: clients use base_url http://model-gateway/<name>/v1 . The Service is <name>:8000.
+routes: []
+#  - name: qwen2-5-1-5b
+#  - name: qwen2-5-7b
+proxyReadTimeout: 600s # long generations stream for minutes
+resources:
+  requests: { cpu: 100m, memory: 64Mi }
+  limits: { memory: 128Mi }

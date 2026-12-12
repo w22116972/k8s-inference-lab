@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: model-gateway
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      location = /healthz { return 200 "ok\n"; }
+      {{- range .Values.routes }}
+      location /{{ .name }}/ {
+        proxy_pass http://{{ .name }}.{{ $.Release.Namespace }}.svc:8000/;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_buffering off;            # stream SSE tokens as they arrive
+        proxy_read_timeout {{ $.Values.proxyReadTimeout }};
+      }
+      {{- end }}
+      location / { return 404 "unknown model path\n"; }
+    }

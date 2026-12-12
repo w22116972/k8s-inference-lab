@@ -1,0 +1,30 @@
+{{- if .Values.autoscaling.enabled }}
+{{- $name := include "vllm-model.name" . }}
+# Scale on demand (running + waiting requests), not GPU utilization (guide chapter E).
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ $name }}
+  labels: {{- include "vllm-model.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    name: {{ $name }}
+  minReplicaCount: {{ .Values.autoscaling.minReplicas }}
+  maxReplicaCount: {{ .Values.autoscaling.maxReplicas }}
+  pollingInterval: {{ .Values.autoscaling.pollingInterval }}
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          policies: [{ type: Pods, value: 1, periodSeconds: 60 }]
+        scaleDown:
+          stabilizationWindowSeconds: {{ .Values.autoscaling.scaleDownStabilizationSeconds }}
+          policies: [{ type: Pods, value: 1, periodSeconds: 300 }]
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: {{ .Values.autoscaling.prometheusAddress }}
+        query: sum(vllm:num_requests_running{model_name="{{ $name }}"}) + sum(vllm:num_requests_waiting{model_name="{{ $name }}"})
+        threshold: {{ .Values.autoscaling.targetConcurrencyPerReplica | quote }}
+{{- end }}

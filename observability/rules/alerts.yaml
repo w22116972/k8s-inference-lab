@@ -1,0 +1,87 @@
+# Alerts from guide chapter F. Thresholds are starting points for a lab: tune them against your SLO.
+# vLLM metric names are for v0.35.x (check /metrics after an upgrade). Each alert links its runbook.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ai-infra-alerts
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: inference-slo
+      rules:
+        - alert: TTFTSLOBreach
+          expr: |
+            histogram_quantile(0.95, sum by (le, model_name) (rate(vllm:time_to_first_token_seconds_bucket[5m]))) > 1
+          for: 10m
+          labels: { severity: page }
+          annotations:
+            summary: "p95 TTFT of {{ $labels.model_name }} above 1s for 10m"
+            runbook_url: https://github.com/w22116972/ai-infra-lab/blob/main/runbooks/08-low-util-high-ttft.md
+        - alert: ITLSLOBreach
+          expr: |
+            histogram_quantile(0.95, sum by (le, model_name) (rate(vllm:inter_token_latency_seconds_bucket[5m]))) > 0.1
+          for: 10m
+          labels: { severity: page }
+          annotations:
+            summary: "p95 inter-token latency of {{ $labels.model_name }} above 100ms for 10m"
+            runbook_url: https://github.com/w22116972/ai-infra-lab/blob/main/runbooks/05-concurrency-oom-preemption.md
+        - alert: RequestsQueueing
+          expr: sum by (model_name) (vllm:num_requests_waiting) > 0
+          for: 10m
+          labels: { severity: warn }
+          annotations:
+            summary: "{{ $labels.model_name }} has had queued requests for 10m (capacity)"
+            runbook_url: https://github.com/w22116972/ai-infra-lab/blob/main/runbooks/08-low-util-high-ttft.md
+        - alert: KVCachePreemptions
+          expr: sum by (model_name) (rate(vllm:num_preemptions_total[5m])) > 0
+          for: 10m
+          labels: { severity: warn }
+          annotations:
+            summary: "{{ $labels.model_name }} is preempting sequences (KV cache full)"
+            runbook_url: https://github.com/w22116972/ai-infra-lab/blob/main/runbooks/05-concurrency-oom-preemption.md
+    - name: gpu-workloads
+      rules:
+        - alert: GPUContainerOOMKilled
+          expr: |
+            sum by (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{namespace="models", reason="OOMKilled"}) > 0
+          labels: { severity: warn }
+          annotations:
+            summary: "{{ $labels.pod }} was OOMKilled (host RAM limit, not VRAM)"
+            runbook_url: https://github.com/w22116972/ai-infra-lab/blob/main/runbooks/06-oomkilled-with-free-vram.md
+        - alert: ModelServerRestarting
+          # Catches CUDA OOM at startup and probe failures. CUDA OOM itself needs a log-based alert
+          # (runbooks/04-startup-cuda-oom.md shows a Loki/CloudWatch query).
+          expr: increase(kube_pod_container_status_restarts_total{namespace="models"}[30m]) > 2
+          labels: { severity: warn }
+          annotations:
+            summary: "{{ $labels.pod }} restarted more than twice in 30m"
+            runbook_url: https://github.com/w22116972/ai-infra-lab/blob/main/runbooks/04-startup-cuda-oom.md
+        - alert: GPUPodPendingTooLong
+          expr: |
+            sum by (namespace, pod) (kube_pod_status_phase{phase="Pending"} == 1
+              and on (namespace, pod) kube_pod_container_resource_requests{resource="nvidia_com_gpu"} > 0) > 0
+          for: 15m
+          labels: { severity: warn }
+          annotations:
+            summary: "GPU pod {{ $labels.namespace }}/{{ $labels.pod }} Pending for 15m"
+            runbook_url: https://github.com/w22116972/ai-infra-lab/blob/main/runbooks/02-gpu-pod-pending.md
+    - name: gpu-nodes
+      rules:
+        - alert: GPUNodeWithoutAllocatableGPU
+          # Karpenter GPU nodes (pool label from charts/gpu-nodepools) that are Ready but advertise no GPU.
+          expr: |
+            (kube_node_status_condition{condition="Ready", status="true"} == 1)
+              and on (node) kube_node_labels{label_karpenter_k8s_aws_instance_gpu_name!=""}
+              unless on (node) kube_node_status_allocatable{resource="nvidia_com_gpu"} > 0
+          for: 10m
+          labels: { severity: warn }
+          annotations:
+            summary: "{{ $labels.node }} is Ready but has no allocatable nvidia.com/gpu"
+            runbook_url: https://github.com/w22116972/ai-infra-lab/blob/main/runbooks/01-no-allocatable-gpu.md
+        - alert: GPUXidError
+          expr: max by (Hostname, gpu) (DCGM_FI_DEV_XID_ERRORS) > 0
+          labels: { severity: warn }
+          annotations:
+            summary: "XID {{ $value }} on {{ $labels.Hostname }} GPU {{ $labels.gpu }}; check the code, consider cordoning"
+            runbook_url: https://github.com/w22116972/ai-infra-lab/blob/main/runbooks/01-no-allocatable-gpu.md

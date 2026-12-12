@@ -1,0 +1,47 @@
+{{- range .Values.nodePools }}
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: {{ .name }}
+spec:
+  weight: {{ .weight }}
+  template:
+    metadata:
+      labels:
+        ai-infra-lab/pool: {{ .name }}
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: gpu
+      requirements:
+        - key: karpenter.k8s.aws/instance-family
+          operator: In
+          values: {{ toJson .instanceFamilies }}
+        {{- with .instanceTypes }}
+        - key: node.kubernetes.io/instance-type
+          operator: In
+          values: {{ toJson . }}
+        {{- end }}
+        - key: karpenter.k8s.aws/instance-gpu-count
+          operator: In
+          values: {{ toJson .gpuCounts }}
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: {{ toJson .capacityTypes }}
+        - key: kubernetes.io/arch
+          operator: In
+          values: [amd64]
+      taints:
+        - key: nvidia.com/gpu
+          value: "true"
+          effect: NoSchedule
+      expireAfter: 168h
+  limits:
+    nvidia.com/gpu: {{ .gpuLimit }}
+  disruption:
+    # WhenEmpty: never move a serving model just to save money; GPU cold starts take minutes.
+    consolidationPolicy: WhenEmpty
+    consolidateAfter: {{ .consolidateAfter }}
+{{- end }}

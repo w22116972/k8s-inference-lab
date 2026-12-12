@@ -1,0 +1,15 @@
+{{- if .Values.modelCache.enabled }}
+# Model cache. gp3 is ReadWriteOnce: fine for one replica per AZ; with several replicas each pod needs
+# its own copy (use a StatefulSet volumeClaimTemplate, EFS, or S3 + a pre-download init step).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "vllm-model.name" . }}-models
+  labels: {{- include "vllm-model.labels" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: {{ .Values.modelCache.storageClassName }}
+  resources:
+    requests:
+      storage: {{ .Values.modelCache.size }}
+{{- end }}

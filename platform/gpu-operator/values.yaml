@@ -1,0 +1,27 @@
+# NVIDIA GPU Operator v26.7.3 values for EKS with the AL2023 NVIDIA AMI (set by Karpenter's al2023 alias
+# for GPU instance types). The AMI already ships the driver and the container toolkit: installing them
+# again makes driver validation hang and the device plugin never starts (troubleshooting 01).
+driver:
+  enabled: false
+toolkit:
+  enabled: false
+devicePlugin:
+  enabled: true
+gfd:
+  enabled: true # nvidia.com/gpu.product, gpu.memory ... labels
+migManager:
+  enabled: false # L4 / T4 / A10G do not support MIG
+dcgmExporter:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    interval: 15s
+    additionalLabels:
+      release: kube-prometheus-stack
+operator:
+  nodeSelector:
+    node-role: system
+node-feature-discovery:
+  master:
+    nodeSelector:
+      node-role: system

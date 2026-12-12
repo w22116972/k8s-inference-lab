@@ -1,0 +1,81 @@
+name: Validate
+
+# Static checks only: nothing here touches AWS or a cluster, so CI needs no credentials.
+# Terraform/Terragrunt format and validation, Helm lint + render + kubeconform for every environment
+# and model, PromQL rules, dashboard freshness, Python tests and shellcheck.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "LICENSE"]
+  pull_request:
+    paths-ignore: ["**.md", "LICENSE"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TERRAGRUNT_VERSION: v1.2.4
+  TERRAGRUNT_SHA256: 333353b0cf5de257062f8794028f6dafe3c321782776b3ae8462954afa740bf7
+  KUBECONFORM_VERSION: v0.8.0
+  KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+  PROMETHEUS_VERSION: 3.17.0
+  PROMETHEUS_SHA256: 9a73a05033c76ccec9dba2285eabdd897d347186908fa79417356f915fdb9427
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Actions are pinned to full commit SHAs (tags can be moved); the comment names the release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: Install terragrunt, kubeconform, promtool (checksum-verified)
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/bin"
+          cd "$RUNNER_TEMP"
+          curl -sSLo terragrunt "https://github.com/gruntwork-io/terragrunt/releases/download/${TERRAGRUNT_VERSION}/terragrunt_linux_amd64"
+          echo "${TERRAGRUNT_SHA256}  terragrunt" | sha256sum -c -
+          install terragrunt "$HOME/bin/"
+          curl -sSLo kc.tgz "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          echo "${KUBECONFORM_SHA256}  kc.tgz" | sha256sum -c -
+          tar xzf kc.tgz kubeconform
+          install kubeconform "$HOME/bin/"
+          curl -sSLo prom.tgz "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/prometheus-${PROMETHEUS_VERSION}.linux-amd64.tar.gz"
+          echo "${PROMETHEUS_SHA256}  prom.tgz" | sha256sum -c -
+          tar xzf prom.tgz --strip-components=1 "prometheus-${PROMETHEUS_VERSION}.linux-amd64/promtool"
+          install promtool "$HOME/bin/"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Terraform fmt + validate
+        run: |
+          terraform fmt -check -recursive
+          cd infra/modules/eks-gpu-platform
+          terraform init -backend=false -input=false
+          terraform validate
+
+      - name: Terragrunt HCL format
+        run: terragrunt hcl fmt --check --working-dir environments
+
+      - name: Helm lint, render and kubeconform
+        run: make helm
+
+      - name: Observability (kustomize render, PromQL rules, dashboards up to date)
+        run: make observability
+
+      - name: Python tests
+        run: make test
+
+      - name: shellcheck
+        run: make shell

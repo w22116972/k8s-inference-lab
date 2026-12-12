@@ -1,0 +1,17 @@
+# Model A: small and fast. BF16 weights ~3.1 GB, KV cache ~28 KiB/token -> plenty of room on one L4.
+model:
+  name: Qwen/Qwen2.5-1.5B-Instruct
+  revision: 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+  servedName: qwen2-5-1-5b
+engine:
+  maxModelLen: 8192
+  gpuMemoryUtilization: 0.90
+  maxNumSeqs: 64
+resources:
+  memory: 16Gi
+modelCache:
+  size: 20Gi
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  targetConcurrencyPerReplica: 12 # placeholder until lab 07 measures the SLO point; update with the result

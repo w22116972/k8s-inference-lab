@@ -1,0 +1,23 @@
+# Lab 12 only: same model and revision as qwen2-5-7b, tensor parallel over 2 L4s on g6.12xlarge (PCIe).
+# Install with a different servedName so both can be benchmarked with the same workload.
+model:
+  name: Qwen/Qwen2.5-7B-Instruct
+  revision: a09a35458c702b33eeacc393d103063234e8bc28
+  servedName: qwen2-5-7b-tp2
+engine:
+  maxModelLen: 4096
+  gpuMemoryUtilization: 0.92
+  maxNumSeqs: 16 # keep equal to the TP=1 run; change one variable at a time
+  tensorParallelSize: 2
+resources:
+  gpus: 2
+  memory: 48Gi
+  shmSize: 8Gi
+nodeSelection:
+  pools: [gpu-l4-multi]
+  capacityTypes: [on-demand]
+modelCache:
+  size: 50Gi
+autoscaling:
+  enabled: false
+replicas: 1

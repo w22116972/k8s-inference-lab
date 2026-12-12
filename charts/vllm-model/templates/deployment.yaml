@@ -1,0 +1,115 @@
+{{- $name := include "vllm-model.name" . -}}
+{{- if ne (int .Values.resources.gpus) (int .Values.engine.tensorParallelSize) }}
+{{- fail "resources.gpus must equal engine.tensorParallelSize" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "vllm-model.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicas }}
+  {{- end }}
+  # maxUnavailable 0 keeps the old replica serving until the new one is Ready; the surge pod needs a
+  # spare GPU, so Karpenter adds a node for the rollout (cost: one extra GPU-hour or less).
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels: {{- include "vllm-model.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "vllm-model.labels" . | nindent 8 }}
+    spec:
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      securityContext:
+        runAsNonRoot: false # the upstream vLLM image runs as root
+        seccompProfile: { type: RuntimeDefault }
+      tolerations:
+        - { key: nvidia.com/gpu, operator: Exists, effect: NoSchedule }
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: karpenter.k8s.aws/instance-gpu-name
+                    operator: In
+                    values: {{ toJson .Values.nodeSelection.gpuNames }}
+                  - key: ai-infra-lab/pool
+                    operator: In
+                    values: {{ toJson .Values.nodeSelection.pools }}
+                  - key: karpenter.sh/capacity-type
+                    operator: In
+                    values: {{ toJson .Values.nodeSelection.capacityTypes }}
+      containers:
+        - name: vllm
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - {{ required "model.name is required" .Values.model.name | quote }}
+            - --revision={{ required "model.revision is required (a commit SHA)" .Values.model.revision }}
+            - --served-model-name={{ $name }}
+            - --download-dir=/models
+            - --host=0.0.0.0
+            - --port=8000
+            - --dtype={{ .Values.engine.dtype }}
+            - --max-model-len={{ int .Values.engine.maxModelLen }}
+            - --gpu-memory-utilization={{ .Values.engine.gpuMemoryUtilization }}
+            - --max-num-seqs={{ int .Values.engine.maxNumSeqs }}
+            - --tensor-parallel-size={{ int .Values.engine.tensorParallelSize }}
+            {{- with .Values.engine.maxNumBatchedTokens }}
+            - --max-num-batched-tokens={{ int . }}
+            {{- end }}
+            {{- if .Values.engine.enablePrefixCaching }}
+            - --enable-prefix-caching
+            {{- else }}
+            - --no-enable-prefix-caching
+            {{- end }}
+            {{- range .Values.engine.extraArgs }}
+            - {{ . | quote }}
+            {{- end }}
+          env:
+            - { name: HF_HOME, value: /models/hf }
+            {{- with .Values.model.hfTokenSecret }}
+            - name: HF_TOKEN
+              valueFrom: { secretKeyRef: { name: {{ . }}, key: HF_TOKEN } }
+            {{- end }}
+          ports:
+            - { name: http, containerPort: 8000 }
+          resources:
+            requests:
+              cpu: {{ .Values.resources.cpu | quote }}
+              memory: {{ .Values.resources.memory }}
+              nvidia.com/gpu: {{ .Values.resources.gpus }}
+            limits:
+              # No CPU limit: CFS throttling of tokenization shows up as TTFT (troubleshooting 08).
+              memory: {{ .Values.resources.memory }}
+              nvidia.com/gpu: {{ .Values.resources.gpus }}
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: {{ .Values.probes.startup.periodSeconds }}
+            failureThreshold: {{ .Values.probes.startup.failureThreshold }}
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+            failureThreshold: {{ .Values.probes.readiness.failureThreshold }}
+          {{- if .Values.probes.liveness.enabled }}
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+            failureThreshold: {{ .Values.probes.liveness.failureThreshold }}
+            timeoutSeconds: {{ .Values.probes.liveness.timeoutSeconds }}
+          {{- end }}
+          volumeMounts:
+            - { name: models, mountPath: /models }
+            - { name: shm, mountPath: /dev/shm }
+      volumes:
+        - name: models
+          {{- if .Values.modelCache.enabled }}
+          persistentVolumeClaim: { claimName: {{ $name }}-models }
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: shm
+          emptyDir: { medium: Memory, sizeLimit: {{ .Values.resources.shmSize }} }

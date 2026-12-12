@@ -1,0 +1,70 @@
+# Chart defaults. Environment values (environments/<env>/values/vllm-common.yaml) and per-model values
+# (environments/<env>/values/models/<model>.yaml) are layered on top, in that order.
+
+image:
+  repository: vllm/vllm-openai
+  tag: v0.35.0 # use a digest (tag@sha256:...) for production
+  pullPolicy: IfNotPresent
+
+model:
+  name: "" # Hugging Face repo id, e.g. Qwen/Qwen2.5-1.5B-Instruct (required)
+  revision: "" # Hugging Face commit SHA, never "main" (required)
+  servedName: "" # name clients send in "model" and the Prometheus model_name label (required)
+  hfTokenSecret: "" # Secret with key HF_TOKEN, only for gated models
+
+engine:
+  maxModelLen: 8192
+  gpuMemoryUtilization: 0.90
+  maxNumSeqs: 64
+  maxNumBatchedTokens: null # null = vLLM default
+  tensorParallelSize: 1
+  dtype: auto
+  enablePrefixCaching: true
+  extraArgs: []
+
+replicas: 1
+
+resources:
+  gpus: 1 # per replica; must equal engine.tensorParallelSize
+  cpu: "4"
+  memory: 16Gi # host RAM (cgroup); Kubernetes OOMKilled is about this, not VRAM
+  shmSize: 2Gi # /dev/shm for PyTorch/NCCL; counted against memory
+
+nodeSelection:
+  pools: [gpu-l4] # NodePool names from charts/gpu-nodepools (label ai-infra-lab/pool)
+  gpuNames: [l4] # karpenter.k8s.aws/instance-gpu-name values
+  capacityTypes: [on-demand, spot]
+
+modelCache:
+  enabled: true
+  storageClassName: gp3
+  size: 50Gi
+
+probes:
+  # startupProbe must cover the worst-case download + load time: failureThreshold x periodSeconds.
+  startup: { periodSeconds: 10, failureThreshold: 90 }
+  readiness: { periodSeconds: 5, failureThreshold: 3 }
+  liveness: { enabled: true, periodSeconds: 30, failureThreshold: 5, timeoutSeconds: 10 }
+
+terminationGracePeriodSeconds: 120 # let in-flight streaming requests finish
+
+pdb:
+  enabled: true
+  maxUnavailable: 1
+
+metrics:
+  serviceMonitor:
+    enabled: true
+    interval: 15s
+    labels:
+      release: kube-prometheus-stack # must match the Prometheus serviceMonitorSelector
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 2
+  # Target concurrent requests (running + waiting) per replica, from a benchmark at the SLO.
+  targetConcurrencyPerReplica: 12
+  pollingInterval: 15
+  scaleDownStabilizationSeconds: 900 # longer than the measured cold start
+  prometheusAddress: http://kube-prometheus-stack-prometheus.monitoring.svc:9090

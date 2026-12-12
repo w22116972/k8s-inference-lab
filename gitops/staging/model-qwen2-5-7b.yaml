@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: model-qwen2-5-7b
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: models
+  source:
+    repoURL: https://github.com/w22116972/ai-infra-lab.git
+    targetRevision: main
+    path: charts/vllm-model
+    helm:
+      releaseName: qwen2-5-7b
+      valueFiles:
+        - ../../environments/staging/values/vllm-common.yaml
+        - ../../environments/staging/values/models/qwen2-5-7b.yaml
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]

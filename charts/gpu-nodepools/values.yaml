@@ -1,0 +1,28 @@
+clusterName: "" # Karpenter discovery tag value = cluster name (required)
+nodeRoleName: "" # Terraform output karpenter_node_role_name (required)
+
+# Pin the AMI version: GPU instance types get the NVIDIA variant of the AL2023 EKS AMI (driver +
+# container toolkit included, so the GPU Operator must not install them). Upgrading = changing this
+# value; Karpenter then replaces nodes through drift. Look up versions in the EKS AMI release notes.
+amiAlias: al2023@latest # replace with al2023@vYYYYMMDD before relying on results
+
+rootVolumeSize: 200Gi # vLLM image (~11.5 GB compressed) + container layers + logs
+
+nodePools:
+  # One-GPU L4 nodes for labs 01-11.
+  - name: gpu-l4
+    instanceFamilies: [g6]
+    gpuCounts: ["1"]
+    capacityTypes: [spot, on-demand]
+    gpuLimit: 4 # budget guard: the NodePool never holds more than 4 GPUs
+    consolidateAfter: 10m
+    weight: 50
+  # Multi-GPU node for lab 12 (TP=2). On-demand only: a Spot interruption invalidates the benchmark.
+  - name: gpu-l4-multi
+    instanceFamilies: [g6]
+    instanceTypes: [g6.12xlarge] # 4x L4, PCIe only
+    gpuCounts: ["4"]
+    capacityTypes: [on-demand]
+    gpuLimit: 4
+    consolidateAfter: 5m
+    weight: 10
