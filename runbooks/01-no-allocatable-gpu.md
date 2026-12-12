@@ -1,6 +1,6 @@
 # 01 · GPU node Ready but no allocatable GPU
 
-Concepts and reasoning: [guide scenario 01](https://anderwang.com/ai-infra-guide/troubleshooting/no-allocatable-gpu/)
+Concepts and reasoning: [guide scenario 01](https://anderwang.com/k8s-inference-guide/troubleshooting/no-allocatable-gpu/)
 Alert: `GPUNodeWithoutAllocatableGPU` (observability/rules/alerts.yaml)
 
 > Reproduce only in your own lab cluster. Never inject faults into shared or production workloads.

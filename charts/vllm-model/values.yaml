@@ -31,7 +31,7 @@ resources:
   shmSize: 2Gi # /dev/shm for PyTorch/NCCL; counted against memory
 
 nodeSelection:
-  pools: [gpu-l4] # NodePool names from charts/gpu-nodepools (label ai-infra-lab/pool)
+  pools: [gpu-l4] # NodePool names from charts/gpu-nodepools (label k8s-inference-lab/pool)
   gpuNames: [l4] # karpenter.k8s.aws/instance-gpu-name values
   capacityTypes: [on-demand, spot]
 

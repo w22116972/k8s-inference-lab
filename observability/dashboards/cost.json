@@ -1,9 +1,9 @@
 {
-  "uid": "ai-infra-cost",
-  "title": "AI Infra · Cost (GPU-only estimate)",
+  "uid": "k8s-inference-cost",
+  "title": "K8s Inference · Cost (GPU-only estimate)",
   "description": "GPU-only cost estimate from recording rules. Prices are configuration, not live data.",
   "tags": [
-    "ai-infra-lab"
+    "k8s-inference-lab"
   ],
   "schemaVersion": 39,
   "version": 1,

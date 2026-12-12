@@ -1,6 +1,6 @@
 # 02 · GPU pod stays Pending
 
-Concepts and reasoning: [guide scenario 02](https://anderwang.com/ai-infra-guide/troubleshooting/gpu-pod-pending/)
+Concepts and reasoning: [guide scenario 02](https://anderwang.com/k8s-inference-guide/troubleshooting/gpu-pod-pending/)
 Alert: `GPUPodPendingTooLong` (observability/rules/alerts.yaml)
 
 > Reproduce only in your own lab cluster. Never inject faults into shared or production workloads.

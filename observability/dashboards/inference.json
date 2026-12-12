@@ -1,9 +1,9 @@
 {
-  "uid": "ai-infra-inference",
-  "title": "AI Infra · Inference performance",
+  "uid": "k8s-inference-inference",
+  "title": "K8s Inference · Inference performance",
   "description": "Serving: vLLM /metrics (v0.35.x names).",
   "tags": [
-    "ai-infra-lab"
+    "k8s-inference-lab"
   ],
   "schemaVersion": 39,
   "version": 1,

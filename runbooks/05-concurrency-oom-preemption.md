@@ -1,6 +1,6 @@
 # 05 · OOM or preemption at high concurrency
 
-Concepts and reasoning: [guide scenario 05](https://anderwang.com/ai-infra-guide/troubleshooting/concurrency-oom-preemption/)
+Concepts and reasoning: [guide scenario 05](https://anderwang.com/k8s-inference-guide/troubleshooting/concurrency-oom-preemption/)
 Alert: `KVCachePreemptions` (observability/rules/alerts.yaml)
 
 > Reproduce only in your own lab cluster. Never inject faults into shared or production workloads.

@@ -57,7 +57,7 @@ variable "argocd_chart_version" {
 variable "gitops_repo_url" {
   description = "Git repository Argo CD syncs from."
   type        = string
-  default     = "https://github.com/w22116972/ai-infra-lab.git"
+  default     = "https://github.com/w22116972/k8s-inference-lab.git"
 }
 
 variable "gitops_revision" {

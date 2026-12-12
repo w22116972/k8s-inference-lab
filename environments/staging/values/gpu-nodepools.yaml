@@ -1,2 +1,2 @@
-clusterName: ai-infra-staging
-nodeRoleName: KarpenterNode-ai-infra-staging
+clusterName: k8s-inference-staging
+nodeRoleName: KarpenterNode-k8s-inference-staging

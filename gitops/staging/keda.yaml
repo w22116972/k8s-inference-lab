@@ -17,7 +17,7 @@ spec:
       targetRevision: 2.21.1
       helm:
         valueFiles: [$values/platform/keda/values.yaml]
-    - repoURL: https://github.com/w22116972/ai-infra-lab.git
+    - repoURL: https://github.com/w22116972/k8s-inference-lab.git
       targetRevision: main
       ref: values
   syncPolicy:

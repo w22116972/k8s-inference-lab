@@ -1,8 +1,8 @@
-# ai-infra-lab
+# k8s-inference-lab
 
 Hands-on lab for GPU inference on Kubernetes: one AWS EKS platform with Karpenter GPU nodes, the NVIDIA GPU Operator, two vLLM models behind a gateway, Prometheus/Grafana, KEDA autoscaling, and Terraform/Terragrunt/Helm/Argo CD for everything. Twelve labs build on it.
 
-Concepts, diagrams and interview material are on the companion site, the **[AI Infra Guide](https://anderwang.com/ai-infra-guide/)** ([source](https://github.com/w22116972/ai-infra-guide)).
+Concepts, diagrams and interview material are on the companion site, the **[K8s Inference Guide](https://anderwang.com/k8s-inference-guide/)** ([source](https://github.com/w22116972/k8s-inference-guide)).
 
 > **Status: no lab has been run yet.** The code passes static validation (CI), but nothing here has been
 > applied to a cluster. Results will appear in [results/](results/) only after they are measured.
@@ -62,14 +62,14 @@ flowchart LR
 # 0. Tools: aws CLI (logged in), terraform >= 1.10, terragrunt, kubectl, helm, jq
 # 1. State bucket (once per account)
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
-aws s3api create-bucket --bucket ai-infra-lab-tfstate-$ACCOUNT --region us-west-2 \
+aws s3api create-bucket --bucket k8s-inference-lab-tfstate-$ACCOUNT --region us-west-2 \
   --create-bucket-configuration LocationConstraint=us-west-2
-aws s3api put-bucket-versioning --bucket ai-infra-lab-tfstate-$ACCOUNT --versioning-configuration Status=Enabled
+aws s3api put-bucket-versioning --bucket k8s-inference-lab-tfstate-$ACCOUNT --versioning-configuration Status=Enabled
 
 # 2. Platform (VPC, EKS, Karpenter, Argo CD with the root Application)
 cd environments/dev/platform
 terragrunt apply
-aws eks update-kubeconfig --name ai-infra-dev --region us-west-2
+aws eks update-kubeconfig --name k8s-inference-dev --region us-west-2
 
 # 3. Argo CD syncs gitops/dev: NodePools, GPU Operator, monitoring, KEDA, dashboards, models
 kubectl -n argocd get applications

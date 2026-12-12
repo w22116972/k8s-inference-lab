@@ -8,7 +8,7 @@ app.kubernetes.io/instance: {{ include "vllm-model.name" . }}
 app.kubernetes.io/version: {{ .Values.image.tag | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
-ai-infra-lab/model: {{ include "vllm-model.name" . }}
+k8s-inference-lab/model: {{ include "vllm-model.name" . }}
 {{- end -}}
 
 {{- define "vllm-model.selector" -}}

@@ -1,6 +1,6 @@
 # 10 · Node Ready, service not Ready
 
-Concepts and reasoning: [guide scenario 10](https://anderwang.com/ai-infra-guide/troubleshooting/node-ready-service-not-ready/)
+Concepts and reasoning: [guide scenario 10](https://anderwang.com/k8s-inference-guide/troubleshooting/node-ready-service-not-ready/)
 Alert: None yet; see the guide's signal for this scenario.
 
 > Reproduce only in your own lab cluster. Never inject faults into shared or production workloads.

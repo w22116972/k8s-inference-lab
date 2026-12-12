@@ -2,7 +2,7 @@
 
 **Deliverable:** Load → pods → nodes → ready.
 **Hardware:** 2 GPU nodes
-**Concepts:** [guide](https://anderwang.com/ai-infra-guide/chapters/e-autoscaling-cost/)
+**Concepts:** [guide](https://anderwang.com/k8s-inference-guide/chapters/e-autoscaling-cost/)
 
 > Run only in your own lab or an authorized dev/staging cluster. GPU instances bill by the hour: scale
 > GPU NodePools to zero or destroy the environment when you stop.

@@ -1,6 +1,6 @@
 # Labs
 
-Twelve labs on one platform. Concepts for each lab are on the [AI Infra Guide](https://anderwang.com/ai-infra-guide/labs/).
+Twelve labs on one platform. Concepts for each lab are on the [K8s Inference Guide](https://anderwang.com/k8s-inference-guide/labs/).
 
 | Lab | Deliverable | Hardware |
 |---|---|---|

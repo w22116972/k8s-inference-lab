@@ -9,7 +9,7 @@ spec:
   template:
     metadata:
       labels:
-        ai-infra-lab/pool: {{ .name }}
+        k8s-inference-lab/pool: {{ .name }}
     spec:
       nodeClassRef:
         group: karpenter.k8s.aws

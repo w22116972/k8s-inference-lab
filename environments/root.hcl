@@ -14,7 +14,7 @@ remote_state {
     if_exists = "overwrite_terragrunt"
   }
   config = {
-    bucket       = "ai-infra-lab-tfstate-${get_aws_account_id()}"
+    bucket       = "k8s-inference-lab-tfstate-${get_aws_account_id()}"
     key          = "${path_relative_to_include()}/terraform.tfstate"
     region       = local.env.region
     encrypt      = true
@@ -30,7 +30,7 @@ generate "provider_aws" {
       region = "${local.env.region}"
       default_tags {
         tags = {
-          project    = "ai-infra-lab"
+          project    = "k8s-inference-lab"
           env        = "${local.env.env}"
           managed-by = "terragrunt"
         }
@@ -42,7 +42,7 @@ generate "provider_aws" {
 inputs = {
   region = local.env.region
   tags = {
-    project = "ai-infra-lab"
+    project = "k8s-inference-lab"
     env     = local.env.env
   }
 }

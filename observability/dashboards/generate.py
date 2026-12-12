@@ -41,7 +41,7 @@ def dashboard(uid, title, panels, desc, model_var=False):
             "includeAll": True, "multi": True, "current": {}, "refresh": 2, "hide": 0,
         })
     return {
-        "uid": uid, "title": title, "description": desc, "tags": ["ai-infra-lab"],
+        "uid": uid, "title": title, "description": desc, "tags": ["k8s-inference-lab"],
         "schemaVersion": 39, "version": 1, "editable": True, "refresh": "30s",
         "time": {"from": "now-1h", "to": "now"},
         "templating": {"list": templating}, "panels": panels,
@@ -53,7 +53,7 @@ q = lambda p, metric: (  # noqa: E731 - p-quantile of a vLLM histogram, per mode
     f"histogram_quantile({p}, sum by (le, model_name) (rate({metric}_bucket{{{M}}}[5m])))"
 )
 
-gpu = dashboard("ai-infra-gpu", "AI Infra · GPU infrastructure", [
+gpu = dashboard("k8s-inference-gpu", "K8s Inference · GPU infrastructure", [
     panel(1, "GPU nodes", ["count(kube_node_labels{label_karpenter_k8s_aws_instance_gpu_name!=\"\"})"], 0, 0, 6, 4, kind="stat"),
     panel(2, "Allocatable GPUs", ["sum(kube_node_status_allocatable{resource=\"nvidia_com_gpu\"})"], 6, 0, 6, 4, kind="stat"),
     panel(3, "Requested GPUs", ["sum(kube_pod_container_resource_requests{resource=\"nvidia_com_gpu\"})"], 12, 0, 6, 4, kind="stat"),
@@ -68,7 +68,7 @@ gpu = dashboard("ai-infra-gpu", "AI Infra · GPU infrastructure", [
     panel(10, "Last XID error (0 = none)", ["max by (Hostname, gpu) (DCGM_FI_DEV_XID_ERRORS)"], 0, 20, 24, 6, legend=["{{Hostname}} gpu{{gpu}}"]),
 ], "Hardware and capacity: DCGM exporter + kube-state-metrics.")
 
-inference = dashboard("ai-infra-inference", "AI Infra · Inference performance", [
+inference = dashboard("k8s-inference-inference", "K8s Inference · Inference performance", [
     panel(1, "p50 / p95 TTFT", [q(0.5, "vllm:time_to_first_token_seconds"), q(0.95, "vllm:time_to_first_token_seconds")], 0, 0, unit="s",
           desc="Sum buckets across pods, then histogram_quantile. Never average per-pod quantiles.", legend=["p50 {{model_name}}", "p95 {{model_name}}"]),
     panel(2, "p50 / p95 inter-token latency", [q(0.5, "vllm:inter_token_latency_seconds"), q(0.95, "vllm:inter_token_latency_seconds")], 12, 0, unit="s",
@@ -83,7 +83,7 @@ inference = dashboard("ai-infra-inference", "AI Infra · Inference performance",
     panel(9, "Replicas (ready)", ["sum by (deployment) (kube_deployment_status_replicas_ready{namespace=\"models\"})"], 18, 24, 6, legend=["{{deployment}}"]),
 ], "Serving: vLLM /metrics (v0.35.x names).", model_var=True)
 
-cost = dashboard("ai-infra-cost", "AI Infra · Cost (GPU-only estimate)", [
+cost = dashboard("k8s-inference-cost", "K8s Inference · Cost (GPU-only estimate)", [
     panel(1, "GPU cost per hour (USD, set prices in observability/rules/cost.yaml)", ["ai_infra:gpu_cost_usd_per_hour"], 0, 0, 8, 5, unit="currencyUSD", kind="stat",
           desc="No data means prices are still 0 (unset) in the recording rules."),
     panel(2, "Output tokens/s", ["ai_infra:output_tokens_per_second"], 8, 0, 8, 5, kind="stat"),

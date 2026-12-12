@@ -2,7 +2,7 @@
 
 **Deliverable:** TP=1 vs TP=2 on the same model and workload.
 **Hardware:** g6.12xlarge (4× L4), On-demand
-**Concepts:** [guide](https://anderwang.com/ai-infra-guide/chapters/c-llm-serving/)
+**Concepts:** [guide](https://anderwang.com/k8s-inference-guide/chapters/c-llm-serving/)
 
 > Run only in your own lab or an authorized dev/staging cluster. GPU instances bill by the hour: scale
 > GPU NodePools to zero or destroy the environment when you stop.

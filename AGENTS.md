@@ -1,9 +1,9 @@
-# AGENTS.md — ai-infra-lab
+# AGENTS.md — k8s-inference-lab
 
 Instructions for AI coding agents (Claude Code, Codex, Cursor, …) working in this repository.
 
 ## Objective
-Hands-on infrastructure for GPU inference on AWS EKS, used for twelve labs (`labs/`). The companion site **ai-infra-guide** (https://github.com/w22116972/ai-infra-guide) explains the concepts and links to paths in this repo; when you rename or move a path, update the guide too (it is usually checked out at `../ai-infra-guide`).
+Hands-on infrastructure for GPU inference on AWS EKS, used for twelve labs (`labs/`). The companion site **k8s-inference-guide** (https://github.com/w22116972/k8s-inference-guide) explains the concepts and links to paths in this repo; when you rename or move a path, update the guide too (it is usually checked out at `../k8s-inference-guide`).
 
 ## Non-negotiable rules
 - **Nothing here may claim results that were not measured.** `results/` holds only measured data; unmeasured labs say "pending" with the reason. Never write benchmark numbers, prices or timings from estimates or other sources into results, READMEs or values comments.

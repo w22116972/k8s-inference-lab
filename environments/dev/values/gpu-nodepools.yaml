@@ -1,2 +1,2 @@
-clusterName: ai-infra-dev
-nodeRoleName: KarpenterNode-ai-infra-dev
+clusterName: k8s-inference-dev
+nodeRoleName: KarpenterNode-k8s-inference-dev

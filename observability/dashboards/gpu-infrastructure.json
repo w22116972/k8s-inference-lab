@@ -1,9 +1,9 @@
 {
-  "uid": "ai-infra-gpu",
-  "title": "AI Infra · GPU infrastructure",
+  "uid": "k8s-inference-gpu",
+  "title": "K8s Inference · GPU infrastructure",
   "description": "Hardware and capacity: DCGM exporter + kube-state-metrics.",
   "tags": [
-    "ai-infra-lab"
+    "k8s-inference-lab"
   ],
   "schemaVersion": 39,
   "version": 1,

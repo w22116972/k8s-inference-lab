@@ -1,6 +1,6 @@
 # 03 · Host GPU works, container cannot see it
 
-Concepts and reasoning: [guide scenario 03](https://anderwang.com/ai-infra-guide/troubleshooting/container-cannot-see-gpu/)
+Concepts and reasoning: [guide scenario 03](https://anderwang.com/k8s-inference-guide/troubleshooting/container-cannot-see-gpu/)
 Alert: None yet; see the guide's signal for this scenario.
 
 > Reproduce only in your own lab cluster. Never inject faults into shared or production workloads.

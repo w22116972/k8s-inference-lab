@@ -17,7 +17,7 @@ spec:
       targetRevision: 96.2.1
       helm:
         valueFiles: [$values/platform/kube-prometheus-stack/values.yaml]
-    - repoURL: https://github.com/w22116972/ai-infra-lab.git
+    - repoURL: https://github.com/w22116972/k8s-inference-lab.git
       targetRevision: main
       ref: values
   syncPolicy:

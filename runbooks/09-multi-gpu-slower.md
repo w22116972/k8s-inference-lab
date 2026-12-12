@@ -1,6 +1,6 @@
 # 09 · Multi-GPU slower than single GPU
 
-Concepts and reasoning: [guide scenario 09](https://anderwang.com/ai-infra-guide/troubleshooting/multi-gpu-slower/)
+Concepts and reasoning: [guide scenario 09](https://anderwang.com/k8s-inference-guide/troubleshooting/multi-gpu-slower/)
 Alert: None yet; see the guide's signal for this scenario.
 
 > Reproduce only in your own lab cluster. Never inject faults into shared or production workloads.

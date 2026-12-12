@@ -4,7 +4,7 @@
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
-  name: ai-infra-cost
+  name: k8s-inference-cost
   labels:
     release: kube-prometheus-stack
 spec:

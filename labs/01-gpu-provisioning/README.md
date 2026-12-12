@@ -2,7 +2,7 @@
 
 **Deliverable:** Karpenter creates a GPU node on demand and removes it when idle.
 **Hardware:** 1 GPU (g6.xlarge)
-**Concepts:** [guide](https://anderwang.com/ai-infra-guide/chapters/b-k8s-gpu/)
+**Concepts:** [guide](https://anderwang.com/k8s-inference-guide/chapters/b-k8s-gpu/)
 
 > Run only in your own lab or an authorized dev/staging cluster. GPU instances bill by the hour: scale
 > GPU NodePools to zero or destroy the environment when you stop.

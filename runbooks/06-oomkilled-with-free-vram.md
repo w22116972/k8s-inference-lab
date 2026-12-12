@@ -1,6 +1,6 @@
 # 06 · Pod OOMKilled while VRAM is free
 
-Concepts and reasoning: [guide scenario 06](https://anderwang.com/ai-infra-guide/troubleshooting/oomkilled-with-free-vram/)
+Concepts and reasoning: [guide scenario 06](https://anderwang.com/k8s-inference-guide/troubleshooting/oomkilled-with-free-vram/)
 Alert: `GPUContainerOOMKilled` (observability/rules/alerts.yaml)
 
 > Reproduce only in your own lab cluster. Never inject faults into shared or production workloads.

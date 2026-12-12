@@ -1,6 +1,6 @@
 # 08 · Low GPU utilization, high TTFT
 
-Concepts and reasoning: [guide scenario 08](https://anderwang.com/ai-infra-guide/troubleshooting/low-util-high-ttft/)
+Concepts and reasoning: [guide scenario 08](https://anderwang.com/k8s-inference-guide/troubleshooting/low-util-high-ttft/)
 Alert: `TTFTSLOBreach / RequestsQueueing` (observability/rules/alerts.yaml)
 
 > Reproduce only in your own lab cluster. Never inject faults into shared or production workloads.

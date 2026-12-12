@@ -1,6 +1,6 @@
 # 04 · Model fails to start with CUDA OOM
 
-Concepts and reasoning: [guide scenario 04](https://anderwang.com/ai-infra-guide/troubleshooting/startup-cuda-oom/)
+Concepts and reasoning: [guide scenario 04](https://anderwang.com/k8s-inference-guide/troubleshooting/startup-cuda-oom/)
 Alert: `ModelServerRestarting` (observability/rules/alerts.yaml)
 
 > Reproduce only in your own lab cluster. Never inject faults into shared or production workloads.

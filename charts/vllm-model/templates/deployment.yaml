@@ -36,7 +36,7 @@ spec:
                   - key: karpenter.k8s.aws/instance-gpu-name
                     operator: In
                     values: {{ toJson .Values.nodeSelection.gpuNames }}
-                  - key: ai-infra-lab/pool
+                  - key: k8s-inference-lab/pool
                     operator: In
                     values: {{ toJson .Values.nodeSelection.pools }}
                   - key: karpenter.sh/capacity-type

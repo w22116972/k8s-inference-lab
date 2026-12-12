@@ -1,6 +1,6 @@
 # 11 · Autoscaling oscillates
 
-Concepts and reasoning: [guide scenario 11](https://anderwang.com/ai-infra-guide/troubleshooting/scaling-oscillation/)
+Concepts and reasoning: [guide scenario 11](https://anderwang.com/k8s-inference-guide/troubleshooting/scaling-oscillation/)
 Alert: None yet; see the guide's signal for this scenario.
 
 > Reproduce only in your own lab cluster. Never inject faults into shared or production workloads.

@@ -11,7 +11,7 @@ terraform {
 }
 
 inputs = {
-  name               = "ai-infra-${local.env.env}"
+  name               = "k8s-inference-${local.env.env}"
   azs                = local.env.azs
   vpc_cidr           = local.env.vpc_cidr
   single_nat_gateway = local.env.single_nat_gateway
