@@ -3,6 +3,8 @@
 #   scripts/cold-start-timeline.sh <namespace> <pod>
 # Run it soon after the pod becomes Ready: events (image pull) expire after about an hour.
 # Stages that cannot be derived are printed as "n/a" instead of guessed.
+# jq programs use jq variables ($t, $r) inside single quotes on purpose.
+# shellcheck disable=SC2016
 set -euo pipefail
 NS=${1:?namespace}
 POD=${2:?pod}
