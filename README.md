@@ -1,6 +1,6 @@
 # k8s-inference-lab
 
-Hands-on lab for GPU inference on Kubernetes: one AWS EKS platform with Karpenter GPU nodes, the NVIDIA GPU Operator, two vLLM models behind a gateway, Prometheus/Grafana, KEDA autoscaling, and Terraform/Terragrunt/Helm/Argo CD for everything. Twelve labs build on it.
+Hands-on lab for GPU inference on Kubernetes: one AWS EKS platform with Karpenter GPU nodes, the NVIDIA GPU Operator, two vLLM models behind a gateway, Prometheus/Grafana, KEDA autoscaling, and Terraform/Terragrunt/Helm/Argo CD for everything. Eighteen labs build on it: labs 01–12 cover the platform, 13–18 inference-aware routing, prefill/decode disaggregation, quantization, MoE expert parallelism, DRA/Kueue scheduling, speculative decoding and SGLang.
 
 Concepts, diagrams and interview material are on the companion site, the **[K8s Inference Guide](https://anderwang.com/k8s-inference-guide/)** ([source](https://github.com/w22116972/k8s-inference-guide)).
 

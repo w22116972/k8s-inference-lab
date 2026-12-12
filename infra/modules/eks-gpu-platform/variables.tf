@@ -48,6 +48,12 @@ variable "karpenter_version" {
   default     = "1.15.4"
 }
 
+variable "karpenter_enable_dra" {
+  description = "Let Karpenter launch nodes for pending DRA ResourceClaims (alpha in 1.15; lab 17 only)."
+  type        = bool
+  default     = false
+}
+
 variable "argocd_chart_version" {
   description = "argo-cd Helm chart version (https://argoproj.github.io/argo-helm)."
   type        = string

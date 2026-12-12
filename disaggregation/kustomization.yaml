@@ -1,0 +1,6 @@
+# Lab 14: kubectl apply -n models -k disaggregation/
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - serviceaccount.yaml
+  - disaggregatedset.yaml

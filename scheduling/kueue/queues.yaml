@@ -1,0 +1,44 @@
+# Lab 17: Kueue quota for GPU batch work (offline benchmarks, evaluations, batch inference).
+#
+#   helm install kueue oci://registry.k8s.io/kueue/charts/kueue --version 0.21.1 \
+#     -n kueue-system --create-namespace --wait --timeout 300s
+#   kubectl apply -f scheduling/kueue/queues.yaml
+#
+# Online serving (vLLM Deployments + KEDA) stays outside Kueue: it scales on live traffic. Kueue decides
+# when a batch Job may start; Karpenter then creates the nodes for the Pods Kueue admitted.
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ResourceFlavor
+metadata:
+  name: gpu-l4
+spec:
+  nodeLabels:
+    k8s-inference-lab/pool: gpu-l4 # added to the admitted Pods' nodeSelector
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: gpu-batch
+spec:
+  namespaceSelector: {} # any namespace with a LocalQueue pointing here
+  queueingStrategy: BestEffortFIFO
+  resourceGroups:
+    - coveredResources: ["cpu", "memory", "nvidia.com/gpu"]
+      flavors:
+        - name: gpu-l4
+          resources:
+            - { name: cpu, nominalQuota: 16 }
+            - { name: memory, nominalQuota: 64Gi }
+            - { name: nvidia.com/gpu, nominalQuota: 2 } # at most 2 batch GPUs at once
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: batch
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  namespace: batch
+  name: gpu-batch
+spec:
+  clusterQueue: gpu-batch

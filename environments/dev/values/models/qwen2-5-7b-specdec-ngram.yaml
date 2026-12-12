@@ -1,0 +1,22 @@
+# Lab 18 only: qwen2-5-7b with speculative decoding: n-gram prompt lookup, no draft model. Helps most when the output repeats the prompt (summaries, code edits).
+# Compare with qwen2-5-7b at concurrency 1, 4, 16, 32: the gain shrinks as the batch grows.
+model:
+  name: Qwen/Qwen2.5-7B-Instruct
+  revision: a09a35458c702b33eeacc393d103063234e8bc28
+  servedName: qwen2-5-7b-specdec-ngram
+engine:
+  maxModelLen: 4096
+  gpuMemoryUtilization: 0.92
+  maxNumSeqs: 16
+  speculativeConfig:
+    method: ngram # prompt lookup: drafts come from n-grams already in the prompt, no extra model
+    num_speculative_tokens: 4
+    prompt_lookup_min: 2
+    prompt_lookup_max: 5
+resources:
+  memory: 32Gi
+modelCache:
+  size: 50Gi
+autoscaling:
+  enabled: false
+replicas: 1

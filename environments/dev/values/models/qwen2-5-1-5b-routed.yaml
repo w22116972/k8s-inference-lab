@@ -1,0 +1,21 @@
+# Lab 13 only: two replicas of the 1.5B model that the llm-d router's InferencePool selects through the
+# k8s-inference-lab/router label (routing/router-values.yaml). Its plain Service still load-balances
+# without looking at the request, which is the baseline the lab compares against.
+model:
+  name: Qwen/Qwen2.5-1.5B-Instruct
+  revision: 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+  servedName: qwen2-5-1-5b-routed
+engine:
+  maxModelLen: 8192
+  gpuMemoryUtilization: 0.90
+  maxNumSeqs: 64
+  enablePrefixCaching: true # the router's prefix-cache affinity only pays off with this on
+podLabels:
+  k8s-inference-lab/router: qwen2-5-1-5b
+resources:
+  memory: 16Gi
+modelCache:
+  enabled: false # two replicas on two nodes cannot share one ReadWriteOnce volume; each downloads (~3 GB)
+autoscaling:
+  enabled: false # fixed replica count: autoscaling would change two variables at once
+replicas: 2

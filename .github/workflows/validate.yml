@@ -71,6 +71,9 @@ jobs:
       - name: Helm lint, render and kubeconform
         run: make helm
 
+      - name: Lab-only manifests (P/D, DRA, Kueue, SGLang) and llm-d router values
+        run: make manifests router
+
       - name: Observability (kustomize render, PromQL rules, dashboards up to date)
         run: make observability
 

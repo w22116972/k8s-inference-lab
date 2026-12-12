@@ -1,6 +1,6 @@
 # Labs
 
-Twelve labs on one platform. Concepts for each lab are on the [K8s Inference Guide](https://anderwang.com/k8s-inference-guide/labs/).
+Eighteen labs on one platform. Concepts for each lab are on the [K8s Inference Guide](https://anderwang.com/k8s-inference-guide/labs/).
 
 | Lab | Deliverable | Hardware |
 |---|---|---|
@@ -16,3 +16,9 @@ Twelve labs on one platform. Concepts for each lab are on the [K8s Inference Gui
 | [10 Cost](10-cost/) | SLO-constrained cost per token. | Reuses lab 07/08 data |
 | [11 Reliability](11-reliability/) | Controlled faults, RCA and runbooks. | 1 GPU |
 | [12 Multi-GPU](12-multi-gpu/) | TP=1 vs TP=2 on the same model and workload. | g6.12xlarge (4× L4), On-demand |
+| [13 Inference routing](13-inference-routing/) | Service vs llm-d router (InferencePool + endpoint picker) on a shared-prefix workload. | 2 GPUs |
+| [14 P/D disaggregation](14-pd-disaggregation/) | One prefill + one decode pod with NIXL KV transfer vs two plain replicas. | g6.12xlarge (2 of 4 L4), On-demand |
+| [15 Quantization](15-quantization/) | BF16 vs FP8 vs AWQ INT4 on one L4. | 1 GPU |
+| [16 MoE expert parallel](16-moe-expert-parallel/) | Qwen3-30B-A3B in TP=4, TP=4+EP and DP=4+EP. | g6.12xlarge (4× L4), On-demand |
+| [17 DRA and Kueue](17-dra-kueue/) | A GPU from a ResourceClaim; batch Jobs held by a GPU quota. | 1–2 GPUs |
+| [18 Spec decoding and engines](18-spec-decoding-engines/) | Speculative decoding across concurrency; SGLang vs vLLM. | 1 GPU |

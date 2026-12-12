@@ -3,7 +3,7 @@
 Instructions for AI coding agents (Claude Code, Codex, Cursor, …) working in this repository.
 
 ## Objective
-Hands-on infrastructure for GPU inference on AWS EKS, used for twelve labs (`labs/`). The companion site **k8s-inference-guide** (https://github.com/w22116972/k8s-inference-guide) explains the concepts and links to paths in this repo; when you rename or move a path, update the guide too (it is usually checked out at `../k8s-inference-guide`).
+Hands-on infrastructure for GPU inference on AWS EKS, used for eighteen labs (`labs/`). The companion site **k8s-inference-guide** (https://github.com/w22116972/k8s-inference-guide) explains the concepts and links to paths in this repo; when you rename or move a path, update the guide too (it is usually checked out at `../k8s-inference-guide`).
 
 ## Non-negotiable rules
 - **Nothing here may claim results that were not measured.** `results/` holds only measured data; unmeasured labs say "pending" with the reason. Never write benchmark numbers, prices or timings from estimates or other sources into results, READMEs or values comments.
@@ -23,11 +23,13 @@ Hands-on infrastructure for GPU inference on AWS EKS, used for twelve labs (`lab
 - `observability/` — `dashboards/generate.py` is the source of the dashboard JSON (never edit the JSON by hand; regenerate). `rules/` are PrometheusRules; prices in `rules/cost.yaml` are user configuration (0 = unset).
 - `benchmarks/` — `run-bench.sh` (wrapper around `vllm bench serve`), `summarize.py` (+ tests), `workloads/*.env`, `bench-pod.yaml`.
 - `runbooks/NN-<slug>.md` — slugs match the guide's troubleshooting pages; alerts link to them.
+- `routing/router-values.yaml` (lab 13) and `disaggregation/` (lab 14) — values for the llm-d router chart (pulled from ghcr.io; `make router` renders them) and the P/D DisaggregatedSet.
+- `scheduling/dra/`, `scheduling/kueue/` (lab 17), `engines/` (lab 18, SGLang) — lab-only manifests applied by hand; `make manifests` checks them.
 - `scripts/` — read-only helpers (`check-gpu.sh`, `cold-start-timeline.sh`, `stream-test.sh`) and `gpu-smoke-pod.yaml`.
 
 ### Adding a model
 1. Get the Hugging Face commit SHA and `config.json` (layers, KV heads, head dim) and estimate VRAM with the guide's calculator.
-2. Add `environments/<env>/values/models/<served-name>.yaml` and a `gitops/<env>/model-<served-name>.yaml` Application; add a gateway route.
+2. Add `environments/<env>/values/models/<served-name>.yaml` and a `gitops/<env>/model-<served-name>.yaml` Application; add a gateway route. Lab-only variants (labs 12–18: TP, quantization, MoE, spec decoding, routing) get a values file only, with a "Lab NN only" header comment; the lab installs and removes them with Helm.
 3. `make validate`.
 
 ## Validation (run before declaring done)

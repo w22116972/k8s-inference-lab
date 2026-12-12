@@ -1,0 +1,68 @@
+# Lab 18: SGLang serving the same model, revision and limits as the vLLM qwen2-5-1-5b release, so the two
+# engines can be benchmarked with the same workload. kubectl apply -n models -f engines/sglang-qwen2-5-1-5b.yaml
+# The v1.0.0 image is built for CUDA 13: check that the node driver supports it (nvidia-smi shows the
+# highest CUDA version) before blaming the engine for a startup failure.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qwen2-5-1-5b-sglang
+  labels: { app.kubernetes.io/name: sglang, app.kubernetes.io/instance: qwen2-5-1-5b-sglang }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: sglang, app.kubernetes.io/instance: qwen2-5-1-5b-sglang }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: sglang, app.kubernetes.io/instance: qwen2-5-1-5b-sglang }
+    spec:
+      terminationGracePeriodSeconds: 120
+      tolerations:
+        - { key: nvidia.com/gpu, operator: Exists, effect: NoSchedule }
+      nodeSelector:
+        k8s-inference-lab/pool: gpu-l4
+      containers:
+        - name: sglang
+          image: lmsysorg/sglang:v1.0.0
+          command: ["python3", "-m", "sglang.launch_server"]
+          args:
+            - --model-path=Qwen/Qwen2.5-1.5B-Instruct
+            - --revision=989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+            - --served-model-name=qwen2-5-1-5b-sglang
+            - --host=0.0.0.0
+            - --port=30000
+            - --context-length=8192 # = vLLM max-model-len
+            - --max-running-requests=64 # = vLLM max-num-seqs
+            - --mem-fraction-static=0.88 # weights + KV pool; vLLM's gpu-memory-utilization is not the same knob
+            - --enable-metrics # Prometheus metrics at /metrics, names start with sglang:
+          env:
+            - { name: HF_HOME, value: /models/hf }
+          ports:
+            - { name: http, containerPort: 30000 }
+          resources:
+            requests: { cpu: "4", memory: 16Gi, nvidia.com/gpu: 1 }
+            limits: { memory: 16Gi, nvidia.com/gpu: 1 }
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+            failureThreshold: 90
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+          volumeMounts:
+            - { name: models, mountPath: /models }
+            - { name: shm, mountPath: /dev/shm }
+      volumes:
+        - name: models
+          emptyDir: { sizeLimit: 20Gi }
+        - name: shm
+          emptyDir: { medium: Memory, sizeLimit: 4Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qwen2-5-1-5b-sglang
+  labels: { app.kubernetes.io/name: sglang, app.kubernetes.io/instance: qwen2-5-1-5b-sglang }
+spec:
+  selector: { app.kubernetes.io/name: sglang, app.kubernetes.io/instance: qwen2-5-1-5b-sglang }
+  ports:
+    - { name: http, port: 30000, targetPort: http }

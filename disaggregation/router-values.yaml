@@ -1,0 +1,65 @@
+# Lab 14: llm-d router for the P/D pair (standalone mode).
+#
+#   helm install pd oci://ghcr.io/llm-d/charts/llm-d-router-standalone --version v1.1.0 \
+#     -n models -f disaggregation/router-values.yaml
+#
+# Clients call http://pd-epp.models.svc:8081. For each request the endpoint picker runs two scheduling
+# profiles: "prefill" picks a prefill pod, "decode" picks a decode pod; the decode pod's routing sidecar
+# then drives the prefill -> KV transfer -> decode sequence. Adapted from llm-d v1.1.0
+# guides/pd-disaggregation/router/pd-disaggregation.values.yaml with lab-sized resources.
+router:
+  epp:
+    replicas: 1
+    flags:
+      v: 2
+    pluginsConfigFile: "pd-config.yaml"
+    pluginsCustomConfig:
+      pd-config.yaml: |
+        apiVersion: llm-d.ai/v1
+        kind: EndpointPickerConfig
+        plugins:
+        # always-disagg-pd-decider sends every request through prefill first. llm-d also has a
+        # prefix-based decider that skips the remote prefill when most of the prompt is already cached
+        # on the decode pod; try it as a second experiment.
+        - type: always-disagg-pd-decider
+        - type: disagg-profile-handler
+          parameters:
+            deciders:
+              prefill: always-disagg-pd-decider
+        - type: prefill-filter
+        - type: decode-filter
+        - type: approx-prefix-cache-producer
+        - type: inflight-load-producer
+        - type: prefix-cache-affinity-filter # default threshold is calibrated for other hardware
+        - type: token-load-scorer
+        - type: active-request-scorer
+        - type: max-score-picker
+        schedulingProfiles:
+        - name: prefill
+          plugins:
+          - pluginRef: prefill-filter
+          - pluginRef: prefix-cache-affinity-filter
+          - pluginRef: token-load-scorer
+          - pluginRef: max-score-picker
+        - name: decode
+          plugins:
+          - pluginRef: decode-filter
+          - pluginRef: active-request-scorer
+          - pluginRef: max-score-picker
+    resources:
+      requests: { cpu: "1", memory: 2Gi }
+      limits: { memory: 4Gi }
+  inferencePool:
+    failureMode: "FailOpen"
+  modelServers:
+    protocol: http
+    matchLabels:
+      llm-d.ai/guide: k8s-inference-pd # both roles; the filters split them by llm-d.ai/role
+  proxy:
+    proxyType: envoy
+    replicas: 1
+    args: ["--service-node", "envoy-sidecar", "--log-level", "warn", "--concurrency", "2",
+           "--drain-strategy", "immediate", "--drain-time-s", "60", "-c", "/etc/envoy/envoy.yaml"]
+    resources:
+      requests: { cpu: "1", memory: 1Gi }
+      limits: { memory: 2Gi }

@@ -18,14 +18,22 @@ engine:
   maxNumSeqs: 64
   maxNumBatchedTokens: null # null = vLLM default
   tensorParallelSize: 1
+  dataParallelSize: 1 # DP ranks inside one pod (lab 16); GPUs per replica = TP x DP
+  enableExpertParallel: false # MoE only: shard experts over TP x DP GPUs instead of tensor-parallel them
+  quantization: null # e.g. fp8 (online W8A8 on compute capability >= 8.9); null = take it from the checkpoint
+  kvCacheDtype: null # e.g. fp8; null = model dtype
+  speculativeConfig: null # map rendered as --speculative-config JSON (lab 18)
   dtype: auto
   enablePrefixCaching: true
   extraArgs: []
 
+# Extra pod labels, e.g. the label an InferencePool selects (lab 13).
+podLabels: {}
+
 replicas: 1
 
 resources:
-  gpus: 1 # per replica; must equal engine.tensorParallelSize
+  gpus: 1 # per replica; must equal engine.tensorParallelSize x engine.dataParallelSize
   cpu: "4"
   memory: 16Gi # host RAM (cgroup); Kubernetes OOMKilled is about this, not VRAM
   shmSize: 2Gi # /dev/shm for PyTorch/NCCL; counted against memory

@@ -5,9 +5,9 @@ ENVS := dev staging
 CRD_SCHEMAS := https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
 KUBECONFORM := kubeconform -strict -summary -ignore-missing-schemas -schema-location default -schema-location '$(CRD_SCHEMAS)'
 
-.PHONY: validate fmt helm observability test shell
+.PHONY: validate fmt helm manifests router observability test shell
 
-validate: fmt helm observability test shell
+validate: fmt helm manifests observability test shell
 
 fmt:
 	terraform fmt -check -recursive
@@ -39,6 +39,22 @@ observability:
 	else echo "skip promtool (needs promtool and yq)"; fi; \
 	python3 observability/dashboards/generate.py >/dev/null; \
 	git diff --exit-code -- observability/dashboards || { echo "dashboards out of date: run python3 observability/dashboards/generate.py and commit"; exit 1; }
+
+# Lab-only manifests applied with kubectl (labs 14, 17, 18). CRDs without a published schema are skipped.
+manifests:
+	@set -euo pipefail; kubectl kustomize disaggregation > /dev/null; echo "kustomize disaggregation ok"; \
+	if command -v kubeconform >/dev/null; then \
+	  kubectl kustomize disaggregation | $(KUBECONFORM) -; \
+	  $(KUBECONFORM) scheduling/dra/*.yaml scheduling/kueue/*.yaml engines/*.yaml; \
+	else echo "skip kubeconform (not installed)"; fi
+
+# Render the llm-d router chart (pulled from ghcr.io) with the lab 13 and 14 values. Needs network; CI runs it.
+ROUTER_CHART := oci://ghcr.io/llm-d/charts/llm-d-router-standalone
+ROUTER_CHART_VERSION := v1.1.0
+router:
+	@set -euo pipefail; \
+	helm template routing $(ROUTER_CHART) --version $(ROUTER_CHART_VERSION) -n models -f routing/router-values.yaml > /dev/null && echo "router values ok"; \
+	helm template pd $(ROUTER_CHART) --version $(ROUTER_CHART_VERSION) -n models -f disaggregation/router-values.yaml > /dev/null && echo "pd router values ok"
 
 test:
 	python3 -m unittest discover -s benchmarks/tests

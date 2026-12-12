@@ -1,4 +1,4 @@
-{{- range .Values.nodePools }}
+{{- range concat .Values.nodePools .Values.extraNodePools }}
 ---
 apiVersion: karpenter.sh/v1
 kind: NodePool
@@ -10,6 +10,9 @@ spec:
     metadata:
       labels:
         k8s-inference-lab/pool: {{ .name }}
+        {{- with .labels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
     spec:
       nodeClassRef:
         group: karpenter.k8s.aws

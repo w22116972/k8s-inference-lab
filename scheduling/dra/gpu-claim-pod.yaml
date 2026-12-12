@@ -1,0 +1,22 @@
+# Lab 17: a Pod that gets its GPU from a ResourceClaim instead of the nvidia.com/gpu extended resource.
+# The claim is created from the template when the Pod is created and deleted with the Pod.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: dra-smoke
+spec:
+  restartPolicy: Never
+  tolerations:
+    - { key: nvidia.com/gpu, operator: Exists, effect: NoSchedule }
+  nodeSelector:
+    k8s-inference-lab/pool: gpu-l4-dra
+  resourceClaims:
+    - name: gpu
+      resourceClaimTemplateName: one-l4 # or one-gpu
+  containers:
+    - name: cuda
+      image: nvidia/cuda:12.9.1-base-ubuntu24.04
+      command: ["bash", "-c", "nvidia-smi -L && nvidia-smi --query-gpu=name,memory.total --format=csv"]
+      resources:
+        claims:
+          - name: gpu # no nvidia.com/gpu request: the device comes from the claim

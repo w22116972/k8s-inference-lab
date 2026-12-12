@@ -1,6 +1,10 @@
 {{- $name := include "vllm-model.name" . -}}
-{{- if ne (int .Values.resources.gpus) (int .Values.engine.tensorParallelSize) }}
-{{- fail "resources.gpus must equal engine.tensorParallelSize" }}
+{{- $gpusNeeded := mul (int .Values.engine.tensorParallelSize) (int .Values.engine.dataParallelSize) }}
+{{- if ne (int .Values.resources.gpus) (int $gpusNeeded) }}
+{{- fail "resources.gpus must equal engine.tensorParallelSize x engine.dataParallelSize" }}
+{{- end }}
+{{- if and .Values.engine.enableExpertParallel (lt (int $gpusNeeded) 2) }}
+{{- fail "engine.enableExpertParallel needs tensorParallelSize x dataParallelSize >= 2" }}
 {{- end }}
 apiVersion: apps/v1
 kind: Deployment
@@ -20,7 +24,11 @@ spec:
     matchLabels: {{- include "vllm-model.selector" . | nindent 6 }}
   template:
     metadata:
-      labels: {{- include "vllm-model.labels" . | nindent 8 }}
+      labels:
+        {{- include "vllm-model.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
     spec:
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       securityContext:
@@ -58,6 +66,21 @@ spec:
             - --gpu-memory-utilization={{ .Values.engine.gpuMemoryUtilization }}
             - --max-num-seqs={{ int .Values.engine.maxNumSeqs }}
             - --tensor-parallel-size={{ int .Values.engine.tensorParallelSize }}
+            {{- if gt (int .Values.engine.dataParallelSize) 1 }}
+            - --data-parallel-size={{ int .Values.engine.dataParallelSize }}
+            {{- end }}
+            {{- if .Values.engine.enableExpertParallel }}
+            - --enable-expert-parallel
+            {{- end }}
+            {{- with .Values.engine.quantization }}
+            - --quantization={{ . }}
+            {{- end }}
+            {{- with .Values.engine.kvCacheDtype }}
+            - --kv-cache-dtype={{ . }}
+            {{- end }}
+            {{- with .Values.engine.speculativeConfig }}
+            - --speculative-config={{ toJson . }}
+            {{- end }}
             {{- with .Values.engine.maxNumBatchedTokens }}
             - --max-num-batched-tokens={{ int . }}
             {{- end }}

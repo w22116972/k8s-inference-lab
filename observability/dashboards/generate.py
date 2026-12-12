@@ -81,6 +81,10 @@ inference = dashboard("k8s-inference-inference", "K8s Inference · Inference per
     panel(7, "Output tokens/s", [f"sum by (model_name) (rate(vllm:generation_tokens_total{{{M}}}[5m]))"], 0, 24, legend=["{{model_name}}"]),
     panel(8, "Preemptions/s", [f"sum by (model_name) (rate(vllm:num_preemptions_total{{{M}}}[5m]))"], 12, 24, 6, legend=["{{model_name}}"]),
     panel(9, "Replicas (ready)", ["sum by (deployment) (kube_deployment_status_replicas_ready{namespace=\"models\"})"], 18, 24, 6, legend=["{{deployment}}"]),
+    panel(10, "Prefix cache hit rate", [f"sum by (model_name) (rate(vllm:prefix_cache_hits_total{{{M}}}[5m])) / sum by (model_name) (rate(vllm:prefix_cache_queries_total{{{M}}}[5m]))"], 0, 32,
+          unit="percentunit", desc="Share of prompt tokens served from cached KV blocks. Prefix-aware routing (lab 13) should raise it.", legend=["{{model_name}}"]),
+    panel(11, "Speculative decoding acceptance rate", [f"sum by (model_name) (rate(vllm:spec_decode_num_accepted_tokens_total{{{M}}}[5m])) / sum by (model_name) (rate(vllm:spec_decode_num_draft_tokens_total{{{M}}}[5m]))"], 12, 32,
+          unit="percentunit", desc="Accepted / proposed draft tokens. Empty unless a model runs with --speculative-config (lab 18).", legend=["{{model_name}}"]),
 ], "Serving: vLLM /metrics (v0.35.x names).", model_var=True)
 
 cost = dashboard("k8s-inference-cost", "K8s Inference · Cost (GPU-only estimate)", [

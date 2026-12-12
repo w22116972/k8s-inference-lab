@@ -26,3 +26,8 @@ nodePools:
     gpuLimit: 4
     consolidateAfter: 5m
     weight: 10
+  # Optional per pool: extra node labels, e.g. to switch off a GPU Operator component on that pool.
+  #   labels: { nvidia.com/gpu.deploy.device-plugin: "false" }
+
+# Environment-specific pools appended to nodePools (so an environment adds a pool without copying the list).
+extraNodePools: []

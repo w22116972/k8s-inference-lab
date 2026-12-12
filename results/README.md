@@ -10,7 +10,7 @@ Only measured results go here. Nothing in this folder is an estimate.
 
 | Lab | Status |
 |---|---|
-| 01–12 | Not run yet |
+| 01–18 | Not run yet |
 
 Update this table as labs are completed. If a lab could not be run (quota, budget), write "pending" and
 the reason; do not fill in numbers from estimates or other people's benchmarks.

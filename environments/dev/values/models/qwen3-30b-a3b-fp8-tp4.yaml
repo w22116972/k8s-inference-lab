@@ -1,0 +1,31 @@
+# Lab 16 only (MoE): Qwen3-30B-A3B-Instruct-2507-FP8, 30.5B total / 3.3B active parameters, 128 experts with
+# 8 active per token, block-wise FP8 weights (~31 GB). Too big for one L4, so it runs on the 4x L4 node.
+# TP=4: every GPU holds 1/4 of every expert; two all-reduces per layer.
+# If this vLLM build has no block-FP8 MoE kernel for Ada, use the BF16 checkpoint
+# Qwen/Qwen3-30B-A3B-Instruct-2507 @ 0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe (~61 GB) and keep everything else.
+model:
+  name: Qwen/Qwen3-30B-A3B-Instruct-2507-FP8
+  revision: 5a5a776300a41aaa681dd7ff0106608ef2bc90db
+  servedName: qwen3-30b-a3b-tp4
+engine:
+  maxModelLen: 8192
+  gpuMemoryUtilization: 0.90
+  maxNumSeqs: 64 # same in all three variants
+  tensorParallelSize: 4
+  dataParallelSize: 1
+  enableExpertParallel: false
+resources:
+  gpus: 4
+  cpu: "16"
+  memory: 96Gi
+  shmSize: 16Gi
+nodeSelection:
+  pools: [gpu-l4-multi]
+  capacityTypes: [on-demand]
+modelCache:
+  size: 80Gi
+autoscaling:
+  enabled: false
+pdb:
+  enabled: false
+replicas: 1

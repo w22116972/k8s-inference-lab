@@ -1,0 +1,18 @@
+# Lab 15 only: Qwen's official AWQ checkpoint (INT4 weights, group size 128, FP16 activations).
+# A different checkpoint from qwen2-5-7b, so quality must be checked, not assumed. vLLM detects AWQ from
+# the checkpoint config and picks its kernel (awq_marlin on this GPU); the startup log shows which.
+model:
+  name: Qwen/Qwen2.5-7B-Instruct-AWQ
+  revision: b25037543e9394b818fdfca67ab2a00ecc7dd641
+  servedName: qwen2-5-7b-awq
+engine:
+  maxModelLen: 4096
+  gpuMemoryUtilization: 0.92
+  maxNumSeqs: 16
+resources:
+  memory: 24Gi
+modelCache:
+  size: 20Gi
+autoscaling:
+  enabled: false
+replicas: 1

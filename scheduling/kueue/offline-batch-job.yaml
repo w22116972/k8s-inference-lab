@@ -1,0 +1,33 @@
+# Lab 17: an offline batch job that needs one GPU. Create three with `kubectl create -f` (generateName):
+# Kueue admits two (quota 2 GPUs) and keeps the third suspended, so it creates no Pod and Karpenter
+# launches no node for it until a GPU of the quota frees up.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: offline-batch-
+  namespace: batch
+  labels:
+    kueue.x-k8s.io/queue-name: gpu-batch
+spec:
+  suspend: true # Kueue un-suspends the Job when it admits it
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      tolerations:
+        - { key: nvidia.com/gpu, operator: Exists, effect: NoSchedule }
+      containers:
+        - name: bench
+          image: vllm/vllm-openai:v0.35.0
+          command: ["vllm", "bench", "throughput"]
+          args:
+            - --model=Qwen/Qwen2.5-0.5B-Instruct
+            - --revision=7ae557604adf67be50417f59c2c2f167def9a775
+            - --input-len=512
+            - --output-len=128
+            - --num-prompts=2000
+            - --max-model-len=2048
+          resources:
+            requests: { cpu: "4", memory: 16Gi, nvidia.com/gpu: 1 }
+            limits: { memory: 16Gi, nvidia.com/gpu: 1 }

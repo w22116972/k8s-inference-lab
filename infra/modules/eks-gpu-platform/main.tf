@@ -100,6 +100,8 @@ resource "helm_release" "karpenter" {
       clusterName       = module.eks.cluster_name
       clusterEndpoint   = module.eks.cluster_endpoint
       interruptionQueue = module.karpenter.queue_name
+      # Alpha in Karpenter 1.15: size new nodes from pending ResourceClaims (lab 17).
+      enableDRA = var.karpenter_enable_dra
     }
     # Run the controller on the system node group, never on nodes it manages.
     nodeSelector = { "node-role" = "system" }

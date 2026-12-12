@@ -1,0 +1,32 @@
+# Lab 17: two ways to ask for a GPU through DRA.
+# 1. Any device of the gpu.nvidia.com class (the DRA version of "nvidia.com/gpu: 1").
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaimTemplate
+metadata:
+  name: one-gpu
+spec:
+  spec:
+    devices:
+      requests:
+        - name: gpu
+          exactly:
+            deviceClassName: gpu.nvidia.com
+            count: 1
+---
+# 2. A device chosen by its attributes with a CEL expression. Attribute names come from the driver: list
+#    them first with `kubectl get resourceslices -o yaml` and adjust the expression if they differ.
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaimTemplate
+metadata:
+  name: one-l4
+spec:
+  spec:
+    devices:
+      requests:
+        - name: gpu
+          exactly:
+            deviceClassName: gpu.nvidia.com
+            count: 1
+            selectors:
+              - cel:
+                  expression: device.attributes["gpu.nvidia.com"].productName.lowerAscii().contains("l4")

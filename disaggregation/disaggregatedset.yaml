@@ -1,0 +1,180 @@
+# Lab 14: prefill/decode disaggregation for Qwen2.5-7B on one g6.12xlarge (4x L4, PCIe, no RDMA).
+# Adapted from llm-d v1.1.0 guides/pd-disaggregation/modelserver/gpu/vllm/base/disaggregatedset.yaml:
+# 1 prefill pod (TP=1) and 1 decode pod (TP=1); KV cache moves prefill -> decode with NIXL over UCX.
+# Without RDMA, UCX falls back to TCP: functional, but far slower than production fabrics (EFA, IB).
+apiVersion: disaggregatedset.x-k8s.io/v1
+kind: DisaggregatedSet
+metadata:
+  name: pd-qwen2-5-7b
+  labels:
+    llm-d.ai/guide: k8s-inference-pd
+spec:
+  slices: 1 # one copy of the prefill+decode topology; raise to replicate the whole set
+  roles:
+    - name: prefill
+      spec:
+        replicas: 1 # per slice
+        groupIdentity: Hash
+        rolloutStrategy:
+          rollingUpdateConfiguration: { maxSurge: 0, maxUnavailable: 1 } # no spare GPUs in this lab
+        leaderWorkerTemplate:
+          size: 1 # single-host: each group is one pod
+          workerTemplate:
+            metadata:
+              labels:
+                llm-d.ai/inference-serving: "true"
+                llm-d.ai/guide: k8s-inference-pd
+                llm-d.ai/engine-type: vllm
+                llm-d.ai/model: qwen2-5-7b
+                llm-d.ai/role: prefill
+            spec:
+              serviceAccountName: pd-qwen2-5-7b
+              tolerations:
+                - { key: nvidia.com/gpu, operator: Exists, effect: NoSchedule }
+              affinity:
+                nodeAffinity:
+                  requiredDuringSchedulingIgnoredDuringExecution:
+                    nodeSelectorTerms:
+                      - matchExpressions:
+                          - { key: k8s-inference-lab/pool, operator: In, values: [gpu-l4-multi] }
+              containers:
+                - name: modelserver
+                  image: docker.io/vllm/vllm-openai:v0.34.0 # the version llm-d v1.1.0 was tested with
+                  command: ["vllm", "serve"]
+                  args:
+                    - "Qwen/Qwen2.5-7B-Instruct"
+                    - "--revision=a09a35458c702b33eeacc393d103063234e8bc28"
+                    - "--served-model-name=qwen2-5-7b-pd"
+                    - "--tensor-parallel-size=1"
+                    - "--max-model-len=4096"
+                    - "--gpu-memory-utilization=0.90"
+                    - "--max-num-seqs=16"
+                    - "--block-size=128" # prefill and decode must use the same block size
+                    - "--disable-access-log-for-endpoints=/health,/metrics,/v1/models"
+                    - "--kv-transfer-config"
+                    - '{"kv_connector":"NixlConnector","kv_role":"kv_producer","kv_buffer_device":"cuda","kv_connector_extra_config":{"backends":["UCX"]}}'
+                    - "--shutdown-timeout=45"
+                  env:
+                    - { name: HF_HOME, value: /models/hf }
+                    # NIXL's side channel advertises this address to the other role (TCP 5600).
+                    - name: VLLM_NIXL_SIDE_CHANNEL_HOST
+                      valueFrom: { fieldRef: { fieldPath: status.podIP } }
+                    # vLLM's default keep-alive (5s) is shorter than the sidecar's idle timeout (90s):
+                    # without this, reused connections get TCP resets.
+                    - { name: VLLM_HTTP_TIMEOUT_KEEP_ALIVE, value: "120" }
+                  ports:
+                    - { name: modelserver, containerPort: 8000, protocol: TCP }
+                    - { name: nixl, containerPort: 5600, protocol: TCP }
+                  resources:
+                    requests: { cpu: "8", memory: 32Gi, nvidia.com/gpu: "1" }
+                    limits: { memory: 32Gi, nvidia.com/gpu: "1" }
+                  startupProbe:
+                    httpGet: { path: /v1/models, port: modelserver }
+                    initialDelaySeconds: 15
+                    periodSeconds: 10
+                    failureThreshold: 90
+                  readinessProbe:
+                    httpGet: { path: /v1/models, port: modelserver }
+                    periodSeconds: 5
+                    failureThreshold: 3
+                  livenessProbe:
+                    httpGet: { path: /health, port: modelserver }
+                    periodSeconds: 10
+                    timeoutSeconds: 5
+                    failureThreshold: 3
+                  volumeMounts:
+                    - { name: models, mountPath: /models }
+                    - { name: shm, mountPath: /dev/shm }
+              volumes:
+                - name: models
+                  emptyDir: { sizeLimit: 40Gi }
+                - name: shm
+                  emptyDir: { medium: Memory, sizeLimit: 8Gi }
+
+    - name: decode
+      spec:
+        replicas: 1 # per slice
+        groupIdentity: Hash
+        rolloutStrategy:
+          rollingUpdateConfiguration: { maxSurge: 0, maxUnavailable: 1 } # no spare GPUs in this lab
+        leaderWorkerTemplate:
+          size: 1 # single-host: each group is one pod
+          workerTemplate:
+            metadata:
+              labels:
+                llm-d.ai/inference-serving: "true"
+                llm-d.ai/guide: k8s-inference-pd
+                llm-d.ai/engine-type: vllm
+                llm-d.ai/model: qwen2-5-7b
+                llm-d.ai/role: decode
+            spec:
+              serviceAccountName: pd-qwen2-5-7b
+              tolerations:
+                - { key: nvidia.com/gpu, operator: Exists, effect: NoSchedule }
+              affinity:
+                nodeAffinity:
+                  requiredDuringSchedulingIgnoredDuringExecution:
+                    nodeSelectorTerms:
+                      - matchExpressions:
+                          - { key: k8s-inference-lab/pool, operator: In, values: [gpu-l4-multi] }
+              initContainers:
+                # Routing sidecar (native sidecar): receives the request on :8000, asks the prefill pod
+                # to run the prompt, then hands the request to vLLM on :8200, which pulls the KV cache.
+                - name: routing-proxy
+                  image: ghcr.io/llm-d/llm-d-router-disagg-sidecar:v1.1.0
+                  args: ["--port=8000", "--kv-connector=nixlv2", "--zap-log-level=1", "--secure-serving=false"]
+                  ports:
+                    - { name: sidecar, containerPort: 8000, protocol: TCP }
+                  restartPolicy: Always
+                  securityContext: { allowPrivilegeEscalation: false, runAsNonRoot: true }
+              containers:
+                - name: modelserver
+                  image: docker.io/vllm/vllm-openai:v0.34.0 # the version llm-d v1.1.0 was tested with
+                  command: ["vllm", "serve"]
+                  args:
+                    - "Qwen/Qwen2.5-7B-Instruct"
+                    - "--revision=a09a35458c702b33eeacc393d103063234e8bc28"
+                    - "--served-model-name=qwen2-5-7b-pd"
+                    - "--tensor-parallel-size=1"
+                    - "--max-model-len=4096"
+                    - "--gpu-memory-utilization=0.90"
+                    - "--max-num-seqs=16"
+                    - "--block-size=128" # prefill and decode must use the same block size
+                    - "--disable-access-log-for-endpoints=/health,/metrics,/v1/models"
+                    - "--kv-transfer-config"
+                    - '{"kv_connector":"NixlConnector","kv_role":"kv_consumer","kv_buffer_device":"cuda","kv_connector_extra_config":{"backends":["UCX"]}}'
+                    - "--port=8200"
+                    - "--shutdown-timeout=45"
+                  env:
+                    - { name: HF_HOME, value: /models/hf }
+                    # NIXL's side channel advertises this address to the other role (TCP 5600).
+                    - name: VLLM_NIXL_SIDE_CHANNEL_HOST
+                      valueFrom: { fieldRef: { fieldPath: status.podIP } }
+                  ports:
+                    - { name: modelserver, containerPort: 8200, protocol: TCP }
+                    - { name: nixl, containerPort: 5600, protocol: TCP }
+                  resources:
+                    requests: { cpu: "8", memory: 32Gi, nvidia.com/gpu: "1" }
+                    limits: { memory: 32Gi, nvidia.com/gpu: "1" }
+                  startupProbe:
+                    httpGet: { path: /v1/models, port: modelserver }
+                    initialDelaySeconds: 15
+                    periodSeconds: 10
+                    failureThreshold: 90
+                  readinessProbe:
+                    httpGet: { path: /v1/models, port: modelserver }
+                    periodSeconds: 5
+                    failureThreshold: 3
+                  livenessProbe:
+                    httpGet: { path: /health, port: modelserver }
+                    periodSeconds: 10
+                    timeoutSeconds: 5
+                    failureThreshold: 3
+                  volumeMounts:
+                    - { name: models, mountPath: /models }
+                    - { name: shm, mountPath: /dev/shm }
+              volumes:
+                - name: models
+                  emptyDir: { sizeLimit: 40Gi }
+                - name: shm
+                  emptyDir: { medium: Memory, sizeLimit: 8Gi }

@@ -1,0 +1,19 @@
+# Lab 15 only: the same checkpoint as qwen2-5-7b, quantized online to FP8 (W8A8) when it loads.
+# L4 is Ada (compute capability 8.9), so FP8 runs on the Tensor Cores; on older GPUs vLLM falls back to
+# weight-only FP8 (Marlin), which saves memory but not compute. Weights drop from ~15.2 GB to ~7.6 GB.
+model:
+  name: Qwen/Qwen2.5-7B-Instruct
+  revision: a09a35458c702b33eeacc393d103063234e8bc28
+  servedName: qwen2-5-7b-fp8
+engine:
+  maxModelLen: 4096 # keep equal to qwen2-5-7b: change one variable at a time
+  gpuMemoryUtilization: 0.92
+  maxNumSeqs: 16
+  quantization: fp8
+resources:
+  memory: 32Gi
+modelCache:
+  size: 50Gi
+autoscaling:
+  enabled: false
+replicas: 1

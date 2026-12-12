@@ -1,2 +1,15 @@
 clusterName: k8s-inference-dev
 nodeRoleName: KarpenterNode-k8s-inference-dev
+extraNodePools:
+  # Lab 17 only: GPUs on this pool are allocated through DRA (ResourceClaims), not the device plugin.
+  # The two must not manage the same GPU, so the label below turns off the GPU Operator's device plugin
+  # on these nodes; Pods that request nvidia.com/gpu can never land here.
+  - name: gpu-l4-dra
+    instanceFamilies: [g6]
+    gpuCounts: ["1"]
+    capacityTypes: [on-demand, spot]
+    gpuLimit: 1
+    consolidateAfter: 5m
+    weight: 1
+    labels:
+      nvidia.com/gpu.deploy.device-plugin: "false"
