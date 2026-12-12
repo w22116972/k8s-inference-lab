@@ -78,4 +78,8 @@ jobs:
         run: make test
 
       - name: shellcheck
-        run: make shell
+        # Each finding becomes a GitHub annotation on the file and line.
+        run: |
+          set -o pipefail
+          shellcheck -f gcc scripts/*.sh benchmarks/*.sh \
+            | sed -E 's/^([^:]+):([0-9]+):([0-9]+): ([a-z]+): (.*)$/::error file=\1,line=\2,col=\3::\5/'
