@@ -26,8 +26,12 @@ done
 # shellcheck disable=SC1090
 source "$WORKLOAD"
 for v in $OVERRIDES; do o="OVR_$v"; printf -v "$v" '%s' "${!o}"; done
+# INPUT_LEN / INPUT_LENS are set by the workload file (one or the other).
+# shellcheck disable=SC2153
 case " $OVERRIDES " in *" INPUT_LEN "*) INPUT_LENS=$INPUT_LEN ;; esac
-INPUT_LENS=${INPUT_LENS:-$INPUT_LEN}
+# shellcheck disable=SC2153
+INPUT_LENS=${INPUT_LENS:-${INPUT_LEN:-}}
+[ -n "$INPUT_LENS" ] || { echo "workload sets neither INPUT_LEN nor INPUT_LENS" >&2; exit 1; }
 OUT_DIR="results/raw/$(date +%Y%m%d)-${EXPERIMENT}"
 mkdir -p "$OUT_DIR"
 
