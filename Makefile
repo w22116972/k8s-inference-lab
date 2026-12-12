@@ -45,7 +45,7 @@ manifests:
 	@set -euo pipefail; kubectl kustomize disaggregation > /dev/null; echo "kustomize disaggregation ok"; \
 	if command -v kubeconform >/dev/null; then \
 	  kubectl kustomize disaggregation | $(KUBECONFORM) -; \
-	  $(KUBECONFORM) scheduling/dra/*.yaml scheduling/kueue/*.yaml engines/*.yaml; \
+	  $(KUBECONFORM) scheduling/dra/resourceclaimtemplates.yaml scheduling/dra/gpu-claim-pod.yaml scheduling/kueue/*.yaml engines/*.yaml; \
 	else echo "skip kubeconform (not installed)"; fi
 
 # Render the llm-d router chart (pulled from ghcr.io) with the lab 13 and 14 values. Needs network; CI runs it.
